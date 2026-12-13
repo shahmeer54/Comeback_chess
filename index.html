@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101820">
+<title>Checkmate — Play Chess</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{--bg:#08090b;--panel:#111316;--panel2:#191c20;--text:#f3f4f5;--muted:#92979e;--accent:#e5e7eb;--light:#d9dadd;--dark:#55585d;--green:#9ba3ad;--danger:#d87575}
+
+
+
+
+*{box-sizing:border-box}body{margin:0;background:#08090b;color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+header{height:76px;border-bottom:1px solid #ffffff12;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,70px)}
+.brand{display:flex;align-items:center;gap:12px;font-weight:800;letter-spacing:.08em}.logo{width:37px;height:37px;border-radius:11px;background:#eceef0;color:#111316;display:grid;place-items:center;font-size:23px}.brand span:last-child{font-size:18px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:.22em;font-weight:600;margin-top:2px}
+.header-right{color:var(--muted);font-size:12px;letter-spacing:.08em}
+main{width:min(1160px,94vw);margin:35px auto 55px}.intro{display:flex;justify-content:space-between;align-items:end;margin-bottom:24px;gap:20px}.eyebrow{color:#d4d7dc;font-size:11px;letter-spacing:.2em;font-weight:800}.intro h1{font-size:clamp(27px,4vw,39px);margin:7px 0 5px;letter-spacing:-.04em}.intro p{margin:0;color:var(--muted);font-size:14px}.online{color:#9bc7a8;font-size:12px;white-space:nowrap}
+.game-layout{display:grid;grid-template-columns:minmax(0, min(66vw,690px)) minmax(270px,1fr);gap:24px;align-items:start}
+.board-area{min-width:0}.player{height:55px;background:var(--panel);border:1px solid #ffffff0d;border-radius:12px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;margin-bottom:11px}.player-info{display:flex;align-items:center;gap:11px}.avatar{width:34px;height:34px;border-radius:10px;background:#25292e;display:grid;place-items:center;font-size:19px}.player-name{font-weight:700;font-size:13px}.player-sub{font-size:11px;color:var(--muted);margin-top:3px}.turn-tag{font-size:10px;color:var(--muted);border:1px solid #ffffff18;padding:5px 8px;border-radius:20px}
+.board-frame{padding:10px;background:#111316;border:1px solid #ffffff18;border-radius:14px;box-shadow:0 18px 55px #0008}.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden;border-radius:5px;user-select:none}
+.square{position:relative;display:grid;place-items:center;cursor:pointer;aspect-ratio:1}.light{background:var(--light)}.dark{background:var(--dark)}.piece{font-family:"DejaVu Sans",serif;font-size:clamp(25px,5.3vw,55px);line-height:1;z-index:2;filter:drop-shadow(0 2px 1px #0003);cursor:pointer}.white-piece{color:#fff;text-shadow:0 1px 2px #4a514d,0 0 1px #333}.black-piece{color:#20282b;text-shadow:0 1px 1px #fff6}
+body[data-pieces="letters"] .piece{font-family:Inter,system-ui,sans-serif;font-size:clamp(18px,3.5vw,36px);font-weight:900;letter-spacing:-.06em}
+body[data-pieces="letters"] .white-piece{color:#fff;text-shadow:0 1px 3px #35443c}
+body[data-pieces="letters"] .black-piece{color:#20282b;text-shadow:none}
+body[data-pieces="compact"] .piece{font-size:clamp(23px,4.8vw,48px);filter:none}
+body[data-pieces="compact"] .white-piece{color:#f8f4e9;text-shadow:0 1px 1px #53665e}
+body[data-pieces="compact"] .black-piece{color:#17211e;text-shadow:0 1px 1px #ffffff55}
+.square.selected{background:#e8c65d!important}.square.last{background:#c8c05c!important}.square.check{background:#d87575!important}.square.legal:after{content:"";width:24%;height:24%;border-radius:50%;background:#1d302e55;position:absolute}.square.legal.capture:after{width:80%;height:80%;background:transparent;border:5px solid #263b35aa}.coord{position:absolute;font-size:10px;font-weight:800;opacity:.8;left:4px;bottom:2px;z-index:3}.light .coord{color:#627a70}.dark .coord{color:#f1ead7}
+.board-footer{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;padding:12px 3px 0}
+.side{display:flex;flex-direction:column;gap:14px}.card{background:#111316;border:1px solid #ffffff16;border-radius:14px;padding:17px}.card-title{font-size:11px;color:var(--muted);font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:14px}.status{font-size:17px;font-weight:750}.status-detail{color:var(--muted);font-size:12px;margin-top:5px;line-height:1.5}
+label{font-size:11px;color:var(--muted);display:block;margin:0 0 7px}select{width:100%;background:#101c24;color:var(--text);border:1px solid #ffffff24;border-radius:9px;padding:11px;font:inherit;font-size:13px;outline:none}select:focus{border-color:var(--accent)}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:13px}button{border:1px solid #ffffff1c;background:#202328;color:var(--text);border-radius:9px;padding:11px 10px;font-weight:650;font-size:12px;cursor:pointer;transition:.18s}button:hover{background:#344b57;transform:translateY(-1px)}button.primary{background:#f0f1f2;border-color:#f0f1f2;color:#101114}button.primary:hover{background:#e4b96f}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.move-list{height:190px;overflow:auto;font-variant-numeric:tabular-nums}.move-row{display:grid;grid-template-columns:28px 1fr 1fr;padding:7px 8px;border-radius:6px;font-size:12px}.move-row:nth-child(odd){background:#ffffff08}.move-no{color:var(--muted)}.move-san{font-weight:650}.empty{font-size:12px;color:var(--muted);padding:8px 0}
+.tip{font-size:12px;color:var(--muted);line-height:1.6}.tip strong{color:var(--text)}
+.coach-grade{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border-radius:8px;background:#ffffff0d;font-size:13px;font-weight:800;margin-bottom:9px}
+.coach-grade.best{color:#9bd7a8}.coach-grade.excellent{color:#a8d6bd}.coach-grade.good{color:#b9d5f2}.coach-grade.inaccuracy{color:#e6c47b}.coach-grade.mistake{color:#e99b69}.coach-grade.blunder{color:#ed8585}
+.coach-copy{font-size:12px;color:var(--muted);line-height:1.55;min-height:36px}
+.coach-move{font-weight:800;color:var(--text)}.coach-actions{display:flex;gap:8px;margin-top:12px}.coach-actions button{flex:1}
+.square.hint-from{box-shadow:inset 0 0 0 4px #54b7e8}.square.hint-to{box-shadow:inset 0 0 0 4px #54b7e8;background:#6bb9d5!important}
+@media(max-width:520px){.coach-actions{flex-direction:column}}
+footer{text-align:center;color:#71848d;font-size:11px;padding:24px;border-top:1px solid #ffffff0d}
+@media(max-width:850px){.game-layout{grid-template-columns:1fr;max-width:680px;margin:auto}.side{display:grid;grid-template-columns:1fr 1fr}.side .moves-card{grid-column:1/-1}.intro{align-items:start;flex-direction:column}.board-frame{padding:7px}}
+@media(max-width:520px){header{height:64px}.header-right{display:none}main{margin-top:24px}.side{display:flex}.piece{font-size:clamp(23px,9vw,44px)}.coord{font-size:8px}.player{height:50px}}
+
+.bot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0 0 15px}
+.bot-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 7px 10px;background:#0c0e11;border:1px solid #ffffff18;border-radius:12px;color:var(--text);transition:border-color .18s,background .18s,transform .18s}
+.bot-card:hover{background:#171a1e;border-color:#ffffff55;transform:translateY(-2px)}
+.bot-card.active{border:1.5px solid #f0f1f2;background:#1b1e22;box-shadow:0 0 0 1px #f0f1f233}
+.bot-card img{width:100%;height:86px;object-fit:contain;object-position:center bottom;border-radius:8px;background:linear-gradient(180deg,#202329,#101114)}
+.bot-card-name{font-size:12px;font-weight:800;margin-top:4px}
+.bot-elo{font-size:10px;color:var(--muted)}
+.bot-tag{font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#d5d8dc;border:1px solid #ffffff24;border-radius:20px;padding:3px 8px;margin-top:3px}
+header{background:#090a0c;border-bottom-color:#ffffff17}
+.brand .logo{background:#eceef0;color:#111316}
+.intro .eyebrow{color:#c4c8ce}
+.online{color:#b4bbc3}
+.card-title{color:#aeb4bc}
+.player,.board-frame{background:#111316}
+.square.light{background:#d9dadd}.square.dark{background:#55585d}
+.square.selected{background:#b7b9be!important}.square.last{background:#a7aaaf!important}
+.square.legal:after{background:#111a1d66}
+button.primary{background:#eceef0;color:#111316;border-color:#eceef0}
+button.primary:hover{background:#fff}
+@media(max-width:520px){.bot-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bot-card img{height:78px}}
+
+
+.appearance-tools{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:15px 0 9px}
+.appearance-field select{background:#0c0e11}
+.random-look{grid-column:1/-1;background:#1a1d21;border-color:#ffffff2b}
+.analysis-help{font-size:10px;line-height:1.5;color:var(--muted);margin:5px 0 12px}.analysis-help kbd{padding:2px 5px;border:1px solid #ffffff30;border-radius:4px;color:var(--text);font:inherit;font-weight:800}
+.board{position:relative;touch-action:pan-y}
+.arrow-layer{position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;overflow:visible}
+.arrow-layer line{stroke:#e5b84b;stroke-width:.13;stroke-linecap:round;opacity:.88;marker-end:url(#analysisArrowHead)}
+body[data-theme="wood"] .square.light{background:#ead7b4}body[data-theme="wood"] .square.dark{background:#9b6844}
+body[data-theme="emerald"] .square.light{background:#d7e5d3}body[data-theme="emerald"] .square.dark{background:#64866b}
+body[data-theme="ocean"] .square.light{background:#d6e4ed}body[data-theme="ocean"] .square.dark{background:#54788f}
+body[data-theme="violet"] .square.light{background:#e4dced}body[data-theme="violet"] .square.dark{background:#806b91}
+body[data-theme="marble"] .square.light{background:#e9e8e4}body[data-theme="marble"] .square.dark{background:#8b9097}
+body[data-theme="graphite"] .square.light{background:#d9dadd}body[data-theme="graphite"] .square.dark{background:#55585d}
+body[data-pieces="outline"] .piece{filter:drop-shadow(0 0 1px currentColor);-webkit-text-stroke:.65px currentColor;text-shadow:0 1px 2px #0005}
+body[data-pieces="minimal"] .piece{font-family:Inter,system-ui,sans-serif;font-size:clamp(21px,4.6vw,46px);font-weight:800}
+body[data-pieces="minimal"] .white-piece{color:#fff;text-shadow:0 1px 2px #333}
+body[data-pieces="minimal"] .black-piece{color:#17191c;text-shadow:0 1px 1px #fff8}
+@media(max-width:520px){.appearance-tools{grid-template-columns:1fr 1fr}}
+
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="logo">♞</div><div><span>CHECKMATE</span><small>PLAY · LEARN · IMPROVE</small></div></div><div class="header-right">THINK. PLAN. PLAY.</div></header>
+<main>
+<section class="intro"><div><div class="eyebrow">YOUR NEXT MOVE AWAITS</div><h1>Play chess. Sharpen your mind.</h1><p>Challenge the computer, one move at a time.</p></div><div class="online">● &nbsp; READY TO PLAY</div></section>
+<div class="game-layout">
+<section class="board-area">
+<div class="player"><div class="player-info"><div class="avatar">♟</div><div><div class="player-name">Computer</div><div class="player-sub" id="botLabel">Balanced opponent</div></div></div><div class="turn-tag" id="botTurn">BLACK</div></div>
+<div class="board-frame"><div class="board" id="board" aria-label="Chess board"></div><div class="board-footer"><span id="orientation">WHITE SIDE</span><span>CLICK A PIECE, THEN A SQUARE</span></div></div>
+<div class="player" style="margin-top:11px;margin-bottom:0"><div class="player-info"><div class="avatar">♙</div><div><div class="player-name">You</div><div class="player-sub">Player one</div></div></div><div class="turn-tag" id="youTurn">YOUR TURN</div></div>
+</section>
+<aside class="side">
+<div class="card"><div class="card-title">Game status</div><div class="status" id="status">Your move</div><div class="status-detail" id="detail">You are playing as White. Make your opening move.</div></div>
+<div class="card"><div class="card-title">Game settings</div><div class="card-title" style="margin-top:2px">Choose your opponent</div>
+<div class="bot-grid">
+  <button class="bot-card" data-level="easy" type="button">
+    <img alt="Beginner bot portrait" src="data:image/webp;base64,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">
+    <span class="bot-card-name">Beginner</span><span class="bot-elo">≈ 400 Elo</span><span class="bot-tag">Easy</span>
+  </button>
+  <button class="bot-card" data-level="medium" type="button">
+    <img alt="Casual bot portrait" src="data:image/webp;base64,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">
+    <span class="bot-card-name">Casual</span><span class="bot-elo">≈ 800 Elo</span><span class="bot-tag">Medium</span>
+  </button>
+  <button class="bot-card" data-level="hard" type="button">
+    <img alt="Club player bot portrait" src="data:image/webp;base64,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">
+    <span class="bot-card-name">Club Player</span><span class="bot-elo">≈ 1200 Elo</span><span class="bot-tag">Hard</span>
+  </button>
+  <button class="bot-card active" data-level="expert" type="button">
+    <img alt="Advanced bot portrait" src="data:image/webp;base64,UklGRhQLAABXRUJQVlA4IAgLAACwLgCdASpgAHwAPj0aikOiIaEVWwXAIAPEsoBmRmPJi8z0I5zB+D0s7cDnaNOA9Cvplp9ry/+r/bbbqvQT+T/cv8t+Yf5QfMPgnwAvWf+s38sAH5v/Zf+N4ZurX34/zn5b/zP7AP5N/Ov8Z+ZPxD/s/Ee8n9gL+Yf0b/gf4D8kvj9+qPQT9K/83/LfAT/Lf6v/rP79+83+N8Hf7eezd+5R1OaQUlrPJi3jlJYxNstO9Jxh7Z7Y5PVijl1ckBVgHH0TC843sAK0DS4PeOVSP4t+FKy6RsKYVnc9nBZavLKGJyL+6lZ04TtDPdaf+/FjIGqr5pO1HGT1MgC66Yg2CXvKu2BFwZNKdORfq/ITcunlttqnJp5b+39byD2VVRFKE++HHwzEdd/nlxBKUmfzn3+KZpH+Fv7mGB2mRyjqB2zjKrnlJMFVPGCqKa/HBn64UIwn6hIQntXBOacDOp98K3RvN+VcIIwE58hZ3p7VD3QG13hARHr4ZNXlM86C+baAAP7/5W2s2nZorYF07iEjJxrDL8KVTEGjv9644pT5zwRbeE46jKNjATFN37yywJye5cROJPCWorn/92+MxuaregTVj0NrK1O74UQYYcbVzfQtD/wje2cprTYyBYnV5By1KKC8j/U0/6hTAUOEjXS0b0i2A8NYsVZ4MTza6P1UJ2FGzYZsZtFY6jj+td4syON60+sFbtf8PmttlZqUT2HcEF1h0C4+aWLTmTiWpxqplvgN7wgvZG9Jr2AIQfxGpnHgm3I2CNQliz+gQGt/qSZ2qwvvs0DFjGH7dsl4CNIcNkUOMixMk/r9fGGCcvDgKp039GLGkZHfIL1B1gv8V4gSODSazLt6E3Dq8WWpV1S0V6nOjEyaAN41ui/IQmQ5zearesRnl4jwp9ZfJLb18/lkNgCssQJ/JYjOgpXZviidiITysxmj/5Q7X6U/BWG/+lXeNP1bQr+whp3LiLuarMPrQoDeBON6RawUMeh9AqTKw6VrSQRSfrOrYKjUMVtsnCUVnOvZiBspUIN+wt3v5ei9OxMghupm1oLC/O93OyUphIuT6hgQvzwsv/Ctj4Mzhmf2RxqOMIuIAQEeOGGVtgAF/HFPf1Wf6cwJ5mgMqOsY+1NN88F+ykyymp1vFyY2MGkAcI/GhvkY2s7iiyIow2R0/E2KO2+KCTvtlO5Ck0XaOes5scrHiKRnMPlO5vOQtAiigvwkGbmo7btJE+nW+FYFT6m+6b/Qv8y3xiPS1HGWYUFyqOaVEtPmwjZFtCxH0k7oM6wSGX3wEC+xImWCN2ifxTYHGZb2QCWuM0DzXZc6f+A6J6xL7wgaUuYjgT66YaZ8ulP74iWYqY52qN5/1VGgF7DbOodxBXUrZ1/HjZHtKKlVTMks6BrwaCeHuppaLBhmMaRR9f6pZ3L14CCgJrIqy7cqp1wHTltYgo5MD2DVDidEj2ZyDRrYp2W9/s0msIkmpcXMJMEw6/FcDuujrI2w9CD96XzvdYKAuUrWKba3kj7ByllnIhwzo2VNX2fytTZqTkpIOpyKGNxdy7HX139QNhLwP/3CmsiNa8QXlbFqArSA2SFUoDEJFQvHdViu+iWVwxcqg/guANMm/gzGM4iueASw27GpJ0grLr31x6+kVQ08wmGAai27Jm/5oj8VCN9Gi4be8ux7DeSeorWjijU/Mq+eu4JsJ/hG0R+8TtBAsjxxNiO5sY59NazN8dtfMyJgzvpTpKOr7Lxgx3V9x26yZWLOLB/bukAjg7rI0OD1s3fYYdgaXZ7+srevByvvyfLkICPdRSDQi+yYwYAqMtvJYM2P6MaHuHifwORvg7yyr4yanYNQlLqsP8a+9rH/0OtqCv/X81KQ7GAniEHnFRJFdM1g8bQ+vQWMRx3BRhlk5HatSVLF/cQKRHaB5cv3w5tGI8eS7+fO8mMp/8qCFgNzL48qajhBlKdrqQ0TZtHw/4a/reeBnt/aHGX3J5kc0Gbc+eHL/d8sKsVNXPbhnKMbcj5rEWscrH/cRtLEnGFb+JpjX5a0hlz+jOi4DoSQvt46FQDin06fb0jxm8I97RLFyxhuM60k263hilWcF+d2dCqSxMX7X9+DDfcSYEs1CPpxDpZ6pif9+1w/oWQNmpvj07FLqzfrw/T26a3sNaM1Fi61YyOzHltmJyDM+m4+YRZMszr+bTxl9RX8jM1TYBeHllbjtJObgUWAk07any975e3t/crzjCVCh4qQq9z35ENrBNRiHKEvK/D47n7PkYemClDcYEHFPD0cyFB/noX8yJ5KmPAit7ZdyEQDYskFNwOLzg8/4p0EuZvBcJWTYMI8EVuBKO873SSo9Ws6r+CnM1BZZsaYRHoSiPnf3QGOWH9dEBrRSfh8IZCz/wDaIhFQlERI+FbpCPEk6pbC4HxC4h75EBHpgBxLtMghqwTMn54sDiRsj2W2qZxHXCLu+V6bsvC0rCuXsHqkjIluVGX4pAkOUTbuaoBrT0KR+jpf6ObnH5+IMy+zZuclEFRlm6bmfSaQcuVW3LLJzQBSaV8egmalrXSezZwbKurXmzuWlJLJpR4vT0qgJmyU63VO53YH75sOQJunfM0fLFvDa5rTQEUXy7BB0LcR5AEdjU0nPz/pFwgpSGNns1ZNSKurBjIQ1Y+wQpD+RoyKr2Ax4twz1mwTudHGdotMJro/bOCe9az2M+oM1z4scZZRIkx7FUkUwIdI7bubp3ZOQUeVouYko8apNrMpsHBnuyqj2gO1vkGYc+uggHQo/Kvws0g/b0zhSc/S9KpCA62TnG2PFItIuONlJirICWb6YtcmWa+Lpik0p/njCYR9lggIG/I5c9HOSChg9g8eJMTUS78RjxH+eLSgn0iQsOLy4CUMc24GjkHu5yxSdGwvbZ5DISUg6FV3MVxzXXiZ7BLqpLXBZiOboXP5ZQRPvoyDJJWyPYIjz+GF47HxiBQu61V+iQMlLqQMB63h0tjgo26KyfNB76greyjgb9t33H5/AxOX65X/OdDcNW4CNOT7ysMRsRIqRzuERl4arvnf0Jbp2XmmTTPioEmk1IKEnFNqPf+95Ok7qOFnqos0z0Oiu3bOFC+xWBaKh/OIHuZ4LkbxOscUcgPSvDVP5Cv0MgWE7fhyNEjGRnFvdF/RLu/187q4U8TjjfCsGlU8zM3ZjCGdaDTgyXG4HyhWze/EEiM7B0EhEMvmt9mlc86oLq56ybHb0Y7zqA5XgBUq8Zxaw4X2Q9nBmoRj7b9Plipa1Fdx8Omk3sWeQ5CbSOBJZcr1r/337/94mSGI5GRU7qPQfpB3p0ZDRQoHMkVHEi4oD1YPbGuVOpX4dAHyON6aGS6Io0ybd4Soa7IBEpNir8RCd4N0sxFImpu6N5yFvKW/+Ur1j+yrTbwEjfxWGGMWOkh7H1MmpJuMEeiPWg8pMvMdg5VtlFvC7AHrLLR+/u+R0Uv4i4YhKNsDiFfLnXxlvfG1zWIiRZ+HBEkX2HkudNokcWYi8XSE9bX3dZ84Z0M/MnpXZ3sHwiubdKCOd8LSMUrFU0wGPTPV9AQrwlhTHLF35L1X0TLsTXmJYNsAtCX2rMFK/dhQ8adAvpJ4TMQejGV/3P62c+658rlWLx2XOWsM2Ud6EOUwxijVSHjDDORPxB1KOIVQAUrda/TUTWJYnF01smGwlaeErIHImlfaWfpvJAZZ0+4Y8r3Og/XkQO4Soq0w0xyKsZ5XVbvdVObai2qaA5C+EtiFVSznHUaU6WFKo2ZdYPvRTcNjLXJK8u2+wrvAAAAA">
+    <span class="bot-card-name">Advanced</span><span class="bot-elo">≈ 1600 Elo</span><span class="bot-tag">Expert</span>
+  </button>
+</div>
+<select id="difficulty" aria-label="Bot strength" style="display:none"><option value="easy">400 Elo</option><option value="medium">800 Elo</option><option value="hard">1200 Elo</option><option value="expert" selected>1600 Elo</option></select>
+<div class="appearance-tools">
+  <div class="appearance-field"><label for="boardTheme">Board theme</label>
+    <select id="boardTheme">
+      <option value="graphite">Graphite</option><option value="wood">Walnut</option>
+      <option value="emerald">Emerald</option><option value="ocean">Ocean</option>
+      <option value="violet">Violet</option><option value="marble">Marble</option>
+    </select>
+  </div>
+  <div class="appearance-field"><label for="pieceSet">Piece set</label>
+    <select id="pieceSet">
+      <option value="classic">Classic</option><option value="letters">Letters</option>
+      <option value="outline">Outline</option><option value="minimal">Minimal</option>
+    </select>
+  </div>
+  <button id="randomLook" class="random-look">✦ Randomize look</button>
+</div>
+<div class="analysis-help">Right-click and drag to draw arrows · Press <kbd>C</kbd> to clear every arrow · Right-click an arrow to remove it.</div>
+<div class="controls"><button class="primary" id="newGame">＋ New game</button><button id="undo">↶ Undo move</button><button id="flip">⇅ Flip board</button><button id="resign">⚑ Resign</button></div></div>
+<div class="card coach-card"><div class="card-title">Chess coach · Move review</div><div id="coachGrade" class="coach-grade">♟ Ready to analyse</div><div id="coachText" class="coach-copy">Play a move to receive feedback, or ask the coach to find the strongest move in your current position.</div><div id="coachBest" class="coach-copy" style="margin-top:7px"></div><div class="coach-actions"><button class="primary" id="coachHint">Show best move</button><button id="coachClear">Clear hint</button></div></div>
+<div class="card moves-card"><div class="card-title">Move history</div><div class="move-list" id="moves"><div class="empty">Your moves will appear here.</div></div></div>
+<div class="card"><div class="card-title">Quick guide</div><div class="tip">Select one of your pieces, then choose a highlighted square. <strong>Green dots</strong> show legal moves. Captures are marked with a ring. Pawns promote automatically to a queen. Choose a piece style in settings. Elo values are rough estimates, not measured ratings; this lightweight bot is not a tournament engine.</div></div>
+</aside>
+</div>
+</main>
+<footer>CHECKMATE &nbsp;·&nbsp; PLAY. LEARN. IMPROVE.</footer>
+<script>
+(() => {
+  const game = new Chess();
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const detailEl = document.getElementById('detail');
+  const movesEl = document.getElementById('moves');
+  const difficultyEl = document.getElementById('difficulty');
+  const glyphs = {wp:'♙',wn:'♘',wb:'♗',wr:'♖',wq:'♕',wk:'♔',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
+  const letterGlyphs = {wp:'P',wn:'N',wb:'B',wr:'R',wq:'Q',wk:'K',bp:'P',bn:'N',bb:'B',br:'R',bq:'Q',bk:'K'};
+  const minimalGlyphs = {wp:'♟',wn:'♞',wb:'♝',wr:'♜',wq:'♛',wk:'♚',bp:'♟',bn:'♞',bb:'♝',br:'♜',bq:'♛',bk:'♚'};
+  let analysisArrows = [], arrowStart = null;
+  let playerMoveReviews = [], finalReviewShown = false;
+  let selected = null, legal = [], flipped = false, thinking = false, ended = false, lastMove = null, hintMove = null, coachAnalysis = null;
+  const files = ['a','b','c','d','e','f','g','h'];
+
+  function render() {
+    boardEl.innerHTML = '';
+    const rows = flipped ? [0,1,2,3,4,5,6,7] : [7,6,5,4,3,2,1,0];
+    const cols = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
+    const checkedKing = game.in_check() ? (game.turn() === 'w' ? 'w' : 'b') : null;
+    rows.forEach((rank, ri) => cols.forEach((file, ci) => {
+      const square = files[file] + (rank + 1);
+      const piece = game.get(square);
+      const el = document.createElement('div');
+      el.className = 'square ' + ((rank + file) % 2 ? 'dark' : 'light');
+      if (selected === square) el.classList.add('selected');
+      if (lastMove && (lastMove.from === square || lastMove.to === square)) el.classList.add('last');
+      if (hintMove && hintMove.from === square) el.classList.add('hint-from');
+      if (hintMove && hintMove.to === square) el.classList.add('hint-to');
+      if (piece && piece.type === 'k' && piece.color === checkedKing) el.classList.add('check');
+      if (legal.some(m => m.to === square)) el.classList.add('legal');
+      if (legal.some(m => m.to === square && game.get(square))) el.classList.add('capture');
+      if (piece) {
+        const span = document.createElement('span');
+        span.className = 'piece ' + (piece.color === 'w' ? 'white-piece' : 'black-piece');
+        const key = piece.color + piece.type;
+        const style = document.body.dataset.pieces || 'classic';
+        span.textContent = style === 'letters' ? letterGlyphs[key] : (style === 'minimal' ? minimalGlyphs[key] : glyphs[key]);
+        el.appendChild(span);
+      }
+      if (ci === 0) { const c = document.createElement('span'); c.className='coord'; c.textContent=rank+1; el.appendChild(c); }
+      if (ri === 7) { const c = document.createElement('span'); c.className='coord'; c.style.left='auto'; c.style.right='4px'; c.textContent=files[file]; el.appendChild(c); }
+      el.addEventListener('click', () => clickSquare(square));
+      boardEl.appendChild(el);
+    }));
+    drawAnalysisArrows();
+    updatePanels();
+  }
+  function squarePoint(square) {
+    const file = files.indexOf(square[0]), rank = Number(square[1]) - 1;
+    return {x: (flipped ? 7-file : file) + 0.5, y: (flipped ? rank : 7-rank) + 0.5};
+  }
+  function drawAnalysisArrows() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class','arrow-layer');
+    svg.setAttribute('viewBox','0 0 8 8');
+    const defs = document.createElementNS(svgNS,'defs');
+    const marker = document.createElementNS(svgNS,'marker');
+    marker.setAttribute('id','analysisArrowHead'); marker.setAttribute('markerWidth','4');
+    marker.setAttribute('markerHeight','4'); marker.setAttribute('refX','3.2');
+    marker.setAttribute('refY','2'); marker.setAttribute('orient','auto');
+    const head = document.createElementNS(svgNS,'path');
+    head.setAttribute('d','M0,0 L4,2 L0,4 Z'); head.setAttribute('fill','#e5b84b');
+    marker.appendChild(head); defs.appendChild(marker); svg.appendChild(defs);
+    analysisArrows.forEach(a => {
+      const p1=squarePoint(a.from), p2=squarePoint(a.to);
+      const line=document.createElementNS(svgNS,'line');
+      line.setAttribute('x1',p1.x); line.setAttribute('y1',p1.y);
+      line.setAttribute('x2',p2.x); line.setAttribute('y2',p2.y);
+      svg.appendChild(line);
+    });
+    boardEl.appendChild(svg);
+  }
+  function squareFromPointer(event) {
+    const cell = event.target.closest('.square');
+    if (!cell) return null;
+    const children = [...boardEl.querySelectorAll('.square')];
+    const index = children.indexOf(cell);
+    if (index < 0) return null;
+    const row = Math.floor(index/8), col = index%8;
+    const file = flipped ? 7-col : col;
+    const rank = flipped ? row : 7-row;
+    return files[file] + (rank+1);
+  }
+  function finishCoachReview(reason) {
+    if (finalReviewShown) return;
+    finalReviewShown = true;
+    hintMove = null;
+    const total = playerMoveReviews.length;
+    if (!total) {
+      showCoach('ready', 'Game finished. No player moves were available to review. Start a new game and the coach will analyse each move as you play.');
+      document.getElementById('coachBest').textContent = 'Result: ' + reason;
+      return;
+    }
+    const counts = {};
+    playerMoveReviews.forEach(r => counts[r.grade] = (counts[r.grade] || 0) + 1);
+    const order = ['best','excellent','great','good','inaccuracy','mistake','blunder'];
+    const weakest = playerMoveReviews.filter(r => ['inaccuracy','mistake','blunder'].includes(r.grade));
+    const lines = playerMoveReviews.map((r,i) =>
+      `${i+1}. ${r.playedSan} — ${r.grade.toUpperCase()}${r.bestSan && r.bestSan !== r.playedSan ? ` · Better: ${r.bestSan}` : ''}`
+    );
+    const summary = order.filter(g => counts[g]).map(g => `${g}: ${counts[g]}`).join(' · ');
+    const advice = weakest.length
+      ? `\nFocus next time: review ${weakest.map(r => `${r.moveNumber}. ${r.playedSan} (best was ${r.bestSan || 'another move'})`).join('; ')}. Check your opponent’s threats and hanging pieces before committing.`
+      : '\nGreat consistency. Keep checking forcing moves, captures, and king safety.';
+    showCoach('good', `Game finished — ${reason}. The coach reviewed all ${total} of your moves. These grades are approximate computer evaluations, not official engine analysis.`, `MOVE-BY-MOVE REVIEW\n${lines.join('\n')}\n\nSUMMARY: ${summary}${advice}`);
+  }
+
+  function updatePanels() {
+    const bot = game.turn() === 'b';
+    document.getElementById('youTurn').textContent = ended ? 'GAME OVER' : (bot || thinking ? 'WAITING' : 'YOUR TURN');
+    document.getElementById('botTurn').textContent = ended ? 'FINISHED' : (bot ? 'BOT THINKING' : 'BLACK');
+    document.getElementById('undo').disabled = game.history().length === 0 || thinking;
+    document.getElementById('resign').disabled = ended || thinking;
+    const history = game.history({verbose:true});
+    if (!history.length) movesEl.innerHTML = '<div class="empty">Your moves will appear here.</div>';
+    else {
+      movesEl.innerHTML = '';
+      for (let i=0;i<history.length;i+=2) {
+        const row=document.createElement('div'); row.className='move-row';
+        const no=document.createElement('span'); no.className='move-no'; no.textContent=(i/2+1)+'.';
+        const w=document.createElement('span'); w.className='move-san'; w.textContent=history[i].san;
+        const b=document.createElement('span'); b.className='move-san'; b.textContent=history[i+1]?.san || '';
+        row.append(no,w,b); movesEl.appendChild(row);
+      }
+      movesEl.scrollTop=movesEl.scrollHeight;
+    }
+    if (ended) return;
+    if (game.in_checkmate()) {
+      statusEl.textContent = game.turn()==='w' ? 'You are checkmated' : 'You win!';
+      detailEl.textContent='Checkmate. Start a new game to play again.';
+      ended=true; finishCoachReview(statusEl.textContent);
+    }
+    else if (game.in_stalemate() || game.in_draw()) {
+      statusEl.textContent='Draw game'; detailEl.textContent='The game has ended in a draw.';
+      ended=true; finishCoachReview('Draw');
+    }
+    else if (thinking) { statusEl.textContent='Computer is thinking…'; detailEl.textContent='The bot is choosing its move.'; }
+    else if (game.in_check()) { statusEl.textContent='Check!'; detailEl.textContent=bot ? 'Your king is in check.' : 'The computer king is in check.'; }
+    else { statusEl.textContent=bot ? 'Computer to move' : 'Your move'; detailEl.textContent=bot ? 'The computer is preparing its response.' : 'You are playing as White. Make your move.'; }
+  }
+  function analyseBestWhiteMove() {
+    if (game.turn() !== 'w' || game.game_over()) return null;
+    const moves=game.moves({verbose:true});
+    let best=null, bestScore=-Infinity;
+    for (const m of moves) {
+      game.move(m);
+      // After White's candidate, Black is to move. Negate the score to view it from White's side.
+      const score=-search(1,-Infinity,Infinity,1);
+      game.undo();
+      if (score>bestScore) { bestScore=score; best=m; }
+    }
+    return best ? {from:best.from,to:best.to,san:best.san,score:bestScore} : null;
+  }
+
+  function showCoach(grade, message, bestText='') {
+    const gradeEl=document.getElementById('coachGrade');
+    gradeEl.className='coach-grade '+grade.toLowerCase();
+    gradeEl.textContent=grade==='best'?'★ Best move':grade==='excellent'?'✦ Excellent':grade==='great'?'✦ Great':grade==='good'?'✓ Good':grade==='inaccuracy'?'! Inaccuracy':grade==='mistake'?'⚠ Mistake':grade==='blunder'?'✕ Blunder':'♟ Ready to analyse';
+    document.getElementById('coachText').textContent=message;
+    document.getElementById('coachBest').textContent=bestText;
+  }
+
+  function reviewPlayerMove(from,to,playedSan) {
+    const before=analyseBestWhiteMove();
+    if (!before) { showCoach('good','Move recorded. No further analysis is available in this position.'); return; }
+    const chosen=game.move({from,to,promotion:'q'});
+    if (!chosen) return;
+    const playedScore=-search(1,-Infinity,Infinity,1);
+    game.undo();
+    const loss=Math.max(0,before.score-playedScore);
+    let grade,message;
+    if (from===before.from && to===before.to) {
+      grade='best'; message='You found the engine’s top choice. Excellent decision-making.';
+    } else if(loss<=25) {
+      grade='excellent'; message='A very strong move. It stays almost as good as the top engine choice.';
+    } else if(loss<=70) {
+      grade='great'; message='A strong practical move. You gave up only a small amount of evaluation.';
+    } else if(loss<=140) {
+      grade='good'; message='A reasonable move, though the engine prefers another continuation.';
+    } else if(loss<=280) {
+      grade='inaccuracy'; message='This slightly weakens your position. Look for more forcing moves and threats.';
+    } else if(loss<=500) {
+      grade='mistake'; message='This gives the opponent a noticeably better position. Check captures and threats before moving.';
+    } else {
+      grade='blunder'; message='This may lose significant material or position. Scan for hanging pieces and immediate tactics.';
+    }
+    showCoach(grade, message, 'Engine suggestion: '+before.san+' ('+before.from+' → '+before.to+') · Your move: '+playedSan);
+    playerMoveReviews.push({
+      moveNumber: Math.ceil(game.history().length / 2) + 1,
+      playedSan, bestSan: before.san, grade, explanation: message
+    });
+    coachAnalysis={best:before,played:{from,to,san:playedSan},grade};
+    hintMove=null;
+  }
+
+  function clickSquare(square) {
+    if (ended || thinking || game.turn() !== 'w') return;
+    const piece = game.get(square);
+    if (selected && legal.some(m => m.to === square)) {
+      const from=selected;
+      const preview=game.move({from,to:square,promotion:'q'});
+      if (!preview) return;
+      const playedSan=preview.san;
+      game.undo();
+      reviewPlayerMove(from,square,playedSan);
+      const move = game.move({from,to:square,promotion:'q'});
+      selected=null; legal=[]; lastMove=move; render();
+      if (!game.game_over()) setTimeout(botMove, 280);
+      return;
+    }
+    if (piece && piece.color === 'w') {
+      selected=square; legal=game.moves({square,verbose:true}); render();
+    } else { selected=null; legal=[]; render(); }
+  }
+  function value(piece) { return ({p:100,n:320,b:335,r:500,q:900,k:20000})[piece.type]; }
+
+  // Static evaluation: material plus simple positional bonuses.
+  // Positive scores favor Black; negative scores favor White.
+  function evaluatePosition() {
+    const b=game.board(); let score=0;
+    b.forEach((row,r)=>row.forEach((p,c)=>{
+      if(!p)return;
+      let v=value(p);
+      const center=3.5-(Math.abs(3.5-r)+Math.abs(3.5-c))/2;
+      if(p.type==='p') v += (p.color==='b' ? (6-r) : (r-1))*7;
+      if(['n','b'].includes(p.type)) v += center*11;
+      if(p.type==='q') v += center*3;
+      if(p.type==='r' && (p.color==='b' ? r===1 : r===6)) v += 18;
+      score += (p.color==='b' ? v : -v);
+    }));
+    return score;
+  }
+
+  function moveOrderScore(m) {
+    let s=0;
+    if(m.captured) s += 10*value({type:m.captured})-value({type:m.piece});
+    if(m.promotion) s += value({type:m.promotion});
+    if(m.flags && m.flags.includes('k') || m.flags && m.flags.includes('q')) s += 25;
+    return s;
+  }
+
+  function search(depth, alpha, beta, ply) {
+    if(game.in_checkmate()) return -100000 + ply;
+    if(game.in_draw() || game.in_stalemate()) return 0;
+    if(depth===0) return evaluatePosition() * (game.turn()==='b' ? 1 : -1);
+
+    const moves=game.moves({verbose:true}).sort((a,b)=>moveOrderScore(b)-moveOrderScore(a));
+    let best=-Infinity;
+    for(const m of moves) {
+      game.move(m);
+      const score=-search(depth-1,-beta,-alpha,ply+1);
+      game.undo();
+      if(score>best) best=score;
+      if(score>alpha) alpha=score;
+      if(alpha>=beta) break;
+    }
+    return best;
+  }
+
+  function botMove() {
+    if (ended || game.turn() !== 'b') return;
+    thinking=true; render();
+    setTimeout(() => {
+      const moves=game.moves({verbose:true});
+      if(!moves.length){thinking=false;render();return;}
+      const level=difficultyEl.value;
+      const depth=level==='easy'?1:level==='medium'?2:level==='hard'?3:3;
+      let chosen=null, best=-Infinity;
+      const ordered=moves.sort((a,b)=>moveOrderScore(b)-moveOrderScore(a));
+      // Expert searches the most promising candidate moves first to keep response time low.
+      const candidates = level==='expert' ? ordered.slice(0, Math.min(10, ordered.length)) : ordered;
+      for(const m of candidates) {
+        game.move(m);
+        const score=-search(depth-1,-Infinity,Infinity,1);
+        game.undo();
+        const adjusted=score + (level==='easy' ? (Math.random()*180-90) : level==='medium' ? (Math.random()*24-12) : (Math.random()*2-1));
+        if(adjusted>best){best=adjusted;chosen=m;}
+      }
+      const played=game.move(chosen); lastMove=played; selected=null;legal=[];thinking=false;render();
+    }, 80);
+  }
+  function newGame(){game.reset();analysisArrows=[];playerMoveReviews=[];finalReviewShown=false;selected=null;legal=[];lastMove=null;hintMove=null;coachAnalysis=null;thinking=false;ended=false;showCoach('ready','Play a move to receive feedback, or ask the coach to find the strongest move in your current position.');render();}
+  document.getElementById('newGame').addEventListener('click',newGame);
+  document.getElementById('coachHint').addEventListener('click',()=>{
+    if (thinking || ended || game.turn()!=='w') {
+      showCoach('ready','The best-move hint is available when it is your turn.');
+      return;
+    }
+    const best=analyseBestWhiteMove();
+    if (!best) return;
+    hintMove={from:best.from,to:best.to};
+    showCoach('ready','Try this move and consider why it works. The blue squares mark the suggested move.', 'Suggested move: '+best.san+' ('+best.from+' → '+best.to+')');
+    render();
+  });
+  document.getElementById('coachClear').addEventListener('click',()=>{hintMove=null;render();});
+  document.getElementById('undo').addEventListener('click',()=>{
+    if(thinking)return;
+    if(game.history().length){game.undo();if(game.turn()==='b' && game.history().length)game.undo();}
+    selected=null;legal=[];hintMove=null;lastMove=game.history({verbose:true}).slice(-1)[0]||null;ended=false;showCoach('ready','Move undone. Play again or request a best-move hint.');render();
+  });
+  document.getElementById('flip').addEventListener('click',()=>{flipped=!flipped;document.getElementById('orientation').textContent=flipped?'BLACK SIDE':'WHITE SIDE';render();});
+  document.getElementById('resign').addEventListener('click',()=>{ended=true;statusEl.textContent='Game resigned';detailEl.textContent='You resigned. Start a new game whenever you are ready.';finishCoachReview('You resigned');render();});
+  document.addEventListener('keydown', e => {
+    if (e.key.toLowerCase() !== 'c' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) return;
+    if (analysisArrows.length) {
+      analysisArrows = [];
+      render();
+    }
+  });
+  boardEl.addEventListener('contextmenu', e => e.preventDefault());
+  boardEl.addEventListener('mousedown', e => {
+    if (e.button !== 2) return;
+    e.preventDefault(); arrowStart = squareFromPointer(e);
+  });
+  boardEl.addEventListener('mouseup', e => {
+    if (e.button !== 2 || !arrowStart) return;
+    const end = squareFromPointer(e);
+    if (end && end !== arrowStart) {
+      const existing = analysisArrows.findIndex(a => a.from===arrowStart && a.to===end);
+      if (existing >= 0) analysisArrows.splice(existing,1);
+      else analysisArrows.push({from:arrowStart,to:end});
+      render();
+    }
+    arrowStart = null;
+  });
+  boardEl.addEventListener('mouseleave', () => { arrowStart = null; });
+  document.getElementById('boardTheme').addEventListener('change', e => {
+    document.body.dataset.theme = e.target.value;
+  });
+  document.getElementById('pieceSet').addEventListener('change', e => {
+    document.body.dataset.pieces = e.target.value; render();
+  });
+  document.getElementById('randomLook').addEventListener('click', () => {
+    const themes=['graphite','wood','emerald','ocean','violet','marble'];
+    const sets=['classic','letters','outline','minimal'];
+    const currentTheme=document.getElementById('boardTheme').value;
+    const currentSet=document.getElementById('pieceSet').value;
+    const pick=(arr,current)=>{const choices=arr.filter(v=>v!==current);return choices[Math.floor(Math.random()*choices.length)];};
+    const theme=pick(themes,currentTheme), set=pick(sets,currentSet);
+    document.getElementById('boardTheme').value=theme;
+    document.getElementById('pieceSet').value=set;
+    document.body.dataset.theme=theme; document.body.dataset.pieces=set; render();
+    const status=document.getElementById('status');
+    status.textContent='Fresh look: '+theme[0].toUpperCase()+theme.slice(1);
+  });
+  const botLabels={easy:'Approx. 400 Elo · Beginner',medium:'Approx. 800 Elo · Casual',hard:'Approx. 1200 Elo · Club level',expert:'Approx. 1600 Elo · Advanced'};
+  function selectBot(level){
+    difficultyEl.value=level;
+    document.getElementById('botLabel').textContent=botLabels[level];
+    document.querySelectorAll('.bot-card').forEach(card=>card.classList.toggle('active',card.dataset.level===level));
+  }
+  document.querySelectorAll('.bot-card').forEach(card=>card.addEventListener('click',()=>selectBot(card.dataset.level)));
+  difficultyEl.addEventListener('change',()=>selectBot(difficultyEl.value));
+  selectBot(difficultyEl.value);
+
+  if(typeof Chess==='undefined'){statusEl.textContent='Could not load chess rules';detailEl.textContent='Please check your internet connection and reload.';}
+  else render();
+})();
+</script>
+</body>
+</html>
